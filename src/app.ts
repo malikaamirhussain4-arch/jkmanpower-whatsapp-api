@@ -10,6 +10,30 @@ import { beginIdempotentRequest, completeIdempotentRequest, computeRequestHash, 
 export function createApp(): Express {
     const tenancy = getTenancyConfig();
     const app = express();
+    
+    // API Security Authentication
+    const apiKey = process.env.API_KEY;
+
+    if (!apiKey) {
+        throw new Error('API_KEY is not configured');
+    }
+
+    app.use((req, res, next) => {
+        const providedKey = req.headers['x-api-key'];
+
+        if (providedKey !== apiKey) {
+            res.status(401).json({
+                success: false,
+                error: 'Unauthorized API access'
+            });
+            return;
+        }
+
+        next();
+    });
+
+    // End API Security
+
     app.use(cors());
     app.use(express.json());
 
