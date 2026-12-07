@@ -2,7 +2,7 @@ import makeWASocket, {
     AnyMessageContent,
     Browsers,
     DisconnectReason,
-    fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion,
     makeCacheableSignalKeyStore,
     WASocket
 } from 'baileys';
@@ -17,7 +17,7 @@ import { handleMessagesUpsert } from './webhook/webhook-store.js';
 
 export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected';
 
-const logger = pino({ level: 'debug' });
+const logger = pino({ level: 'warn' });
 
 // Message retry counter cache must live OUTSIDE the socket so reconnects do not reset it
 // and trigger encryption/decryption retry loops; see Baileys Example/example.ts.
@@ -52,8 +52,10 @@ export class WhatsAppSession {
         // WA_WEB_VERSION=2.3000.xxxxx lets us pin a fallback if WhatsApp rejects
         // a specific web version again (as happened in February 2026, Baileys #2370).
         const version = process.env.WA_WEB_VERSION
-            ? (process.env.WA_WEB_VERSION.split('.').map(Number) as [number, number, number])
-            : (await fetchLatestBaileysVersion()).version;
+    ? (process.env.WA_WEB_VERSION.split('.').map(Number) as [number, number, number])
+    : (await fetchLatestWaWebVersion()).version;
+
+console.log(`[${this.id}] WA Web version: ${version.join('.')}`);
 
         this.status = 'connecting';
         this.sock = makeWASocket({
@@ -109,7 +111,7 @@ export class WhatsAppSession {
                     } else {
                         setTimeout(() => {
                             if (!this.stopped) this.connect();
-                        }, 5000);
+                        }, 30000);
                     }
                 }
             }
